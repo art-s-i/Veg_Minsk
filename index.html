@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+  <meta charset="utf-8">
+  <title>Витрина</title>
+  <!-- ИСПРАВЛЕНО: Подключение официального SDK Telegram WebApp -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* ==========================================
+       CSS СТИЛИ ПАНЕЛИ, КАРТОЧЕК И АНИМАЦИЙ
+       ========================================== */
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; 
+      background-color: #f7f7f9; 
+      color: #000000; 
+      margin: 0; 
+      padding: 15px; 
+      padding-bottom: 180px; 
+      user-select: none; 
+    }
+    
+    .header { 
+      text-align: center; 
+      margin-bottom: 15px; 
+      font-weight: bold; 
+      font-size: 22px; 
+      color: #2481cc; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      gap: 8px; 
+      animation: fadeInUp 0.8s ease-out both; 
+    }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .sprout-emoji { display: inline-block; animation: waveSprout 2.5s ease-in-out infinite; transform-origin: bottom center; }
+    @keyframes waveSprout { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+    
+    .top-panel { 
+      position: sticky; 
+      top: 0; 
+      background: rgba(247, 247, 249, 0.82); 
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 10px 0 12px 0; 
+      z-index: 90; 
+      margin-bottom: 15px; 
+    }
+
+.search-input { 
+      flex: 1; /* Занимает всё оставшееся пространство */
+      min-width: 0; /* Предотвращает распирание инпута */
+      height: 42px; 
+      box-sizing: border-box; 
+      padding: 0 12px; 
+      border: none; 
+      border-radius: 12px; 
+      font-size: 14px; 
+      background: #eef0f3; 
+      color: #000000; 
+      outline: none; 
+      transition: all 0.2s ease; 
+    }
+    .search-input:focus { 
+      background: #ffffff; 
+      box-shadow: 0 0 0 2px #2481cc; 
+    }
+
+        .search-row {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
+    
+    .categories-bar { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+    .categories-bar::-webkit-scrollbar { display: none; }
+    .cat-btn { background: #e5e5ea; color: #3a3a3c; border: none; border-radius: 20px; padding: 6px 14px; font-size: 13px; font-weight: bold; cursor: pointer; white-space: nowrap; transition: all 0.2s; min-width: auto; height: auto; box-shadow: none; }
+    .cat-btn.active { background: #2481cc; color: #ffffff; }
+    
+ .clear-btn { 
+      background: #ffebeb; 
+      color: #ff3b30; 
+      border: none; 
+      border-radius: 12px; 
+      width: 42px; 
+      height: 42px; 
+      font-size: 18px; 
+      cursor: pointer; 
+      display: flex; 
+      align-items: center; 
+      justify-content: center; 
+      flex-shrink: 0; 
+      transition: all 0.2s; 
+      box-sizing: border-box;
+    }
+    .clear-btn:active { background: #fdd2d2; transform: scale(0.95); }
+    
+    #catalog { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .product-card { display: flex; flex-direction: column; justify-content: space-between; background: #ffffff; padding: 14px; border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); box-sizing: border-box; transition: opacity 0.2s, transform 0.2s; }
+    
+    .product-card.out-of-stock, .product-card.shop-closed { opacity: 0.5; }
+    .product-stock.out { color: #ff3b30; font-weight: bold; }
+    
+    .product-info { margin-bottom: 12px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .product-name { font-weight: bold; font-size: 15px; color: #1c1c1e; line-height: 1.3; min-height: 40px; margin-bottom: 6px; }
+    .product-price { color: #2481cc; font-size: 16px; font-weight: bold; }
+    .product-stock { color: #8e8e93; font-size: 12px; margin-top: 2px; font-weight: normal; }
+    .counter { display: flex; align-items: center; justify-content: space-between; background: #f2f2f7; border-radius: 10px; padding: 4px; }
+    .counter button { background: #ffffff; color: #2481cc; border: none; border-radius: 8px; width: 36px; height: 36px; font-weight: bold; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    .counter button.minus { background: #ffffff; color: #8e8e93; }
+    .counter button:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+    .count-val { font-weight: bold; font-size: 14px; color: #1c1c1e; flex-grow: 1; text-align: center; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    
+    .closed-alert { width: 100%; background: #ffebeb; color: #ff3b30; text-align: center; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: bold; box-sizing: border-box; border: 1px solid #fdd2d2; }
+    .empty-state { display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px 20px; color: #8e8e93; grid-column: span 2; }
+    .empty-icon { font-size: 54px; margin-bottom: 14px; animation: bounce 2s infinite; display: inline-block; }
+    .empty-title { font-size: 18px; font-weight: bold; color: #3a3a3c; margin-bottom: 6px; }
+    .empty-desc { font-size: 14px; line-height: 1.4; max-width: 260px; margin: 0 auto; }
+    @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 60% { transform: translateY(-4px); } }
+
+    .footer-form { 
+      position: fixed; 
+      bottom: 16px; 
+      left: 16px; 
+      right: 16px; 
+      background: rgba(255, 255, 255, 0.88); 
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 14px 16px; 
+      border-radius: 24px;
+      border: 1px solid rgba(0,0,0,0.05); 
+      box-sizing: border-box; 
+      z-index: 100; 
+      box-shadow: 0 8px 32px rgba(0,0,0,0.06); 
+    }
+    .footer-form input { 
+      width: 100%; 
+      height: 42px; 
+      box-sizing: border-box; 
+      padding: 0 14px; 
+      margin-bottom: 8px; 
+      border: none; 
+      border-radius: 12px; 
+      font-size: 15px; 
+      background: #f1f2f6; 
+      color: #000000; 
+      transition: all 0.2s ease; 
+      -webkit-appearance: none; 
+      outline: none;
+    }
+    .footer-form input:focus { 
+      background: #ffffff; 
+      box-shadow: 0 0 0 2px #2481cc; 
+    }
+
+    /* Обновленная большая кнопка истории заказов */
+    .history-btn {
+      height: 42px;
+      background: #eef0f3;
+      border: none;
+      border-radius: 12px;
+      padding: 0 12px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #3a3a3c;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px; /* Расстояние между эмодзи и текстом */
+      white-space: nowrap; /* Запрещаем перенос текста */
+      flex-shrink: 0; /* Кнопка не будет сжиматься меньше своего контента */
+      transition: all 0.2s ease;
+    }
+    .history-btn:active {
+      transform: scale(0.95);
+      background: #e5e5ea;
+    }
+
+    
+    /* Базовая кнопка оформления заказа */
+    .web-submit-btn { 
+      position: relative; /* КРИТИЧЕСКИ ВАЖНО для центрирования спиннера! */
+      flex-grow: 1; 
+      height: 42px; 
+      box-sizing: border-box; 
+      background: #34c759; 
+      color: #ffffff; 
+      font-size: 15px; 
+      border-radius: 12px; 
+      font-weight: bold; 
+      border: none; 
+      cursor: pointer; 
+      display: none; 
+      text-align: center; 
+      box-shadow: 0 4px 14px rgba(52, 199, 89, 0.2); 
+      -webkit-tap-highlight-color: transparent; 
+      transition: background 0.2s, transform 0.1s; 
+    }
+    .web-submit-btn:disabled { background: #aeaeae !important; cursor: not-allowed; box-shadow: none !important; }
+
+    /* Эффект загрузки: прячем текст и фиксируем фон */
+    .web-submit-btn.loading { 
+      color: transparent !important; /* Намертво прячем текст "Оформить заказ" */
+      pointer-events: none; /* Запрещаем любые тапы */
+      background: #28a745 !important; 
+    }
+    
+    /* Отрисовка белого спиннера строго по центру кнопки */
+    .web-submit-btn.loading::after { 
+      content: ""; 
+      position: absolute; 
+      width: 20px; 
+      height: 20px; 
+      top: 0; left: 0; right: 0; bottom: 0; 
+      margin: auto; /* Центрирует спиннер идеально по осям X и Y */
+      border: 3px solid rgba(255, 255, 255, 0.2); /* Светлое прозрачное кольцо */
+      border-top-color: #ffffff; /* Бегущая белая дуга */
+      border-radius: 50%; 
+      animation: btnSpinSmooth 0.8s linear infinite; 
+    }
+    
+    @keyframes btnSpinSmooth { 
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); } 
+    }
+    
+    @media (min-width: 480px) { #catalog { grid-template-columns: repeat(3, 1fr); } .empty-state { grid-column: span 3; } }
+    @media (min-width: 768px) { #catalog { grid-template-columns: repeat(4, 1fr); } .empty-state { grid-column: span 4; } }
+
+    .product-card { transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.2s; }
+    .product-card.pulse-active { transform: scale(1.03); }
+    .flying-emoji { position: fixed; font-size: 24px; z-index: 9999; pointer-events: none; transition: transform 0.6s cubic-bezier(0.075, 0.82, 0.165, 1), opacity 0.6s ease-in; opacity: 1; }
+
+    /* Экран загрузки во время fetch запроса */
+    /* ==========================================
+       НОВЫЙ СТИЛЬНЫЙ ЭКРАН ЗАГРУЗКИ ВИТРИНЫ
+       ========================================== */
+    .loader-screen { 
+      position: fixed; 
+      top: 0; 
+      left: 0; 
+      width: 100vw; 
+      height: 100vh; 
+      background: #f7f7f9; 
+      z-index: 9999; 
+      display: flex; 
+      flex-direction: column; 
+      align-items: center; 
+      justify-content: center; 
+      font-size: 18px; 
+      color: #2481cc; 
+      font-weight: bold;
+      font-family: -apple-system, sans-serif;
+    }
+    
+    /* Анимированный круг загрузки */
+    .modern-spinner {
+      position: relative;
+      width: 70px;
+      height: 70px;
+      margin-bottom: 20px;
+    }
+    .spinner-ring {
+      box-sizing: border-box;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 4px solid rgba(36, 129, 204, 0.1);
+      border-radius: 50%;
+    }
+    .spinner-core {
+      box-sizing: border-box;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border: 4px solid transparent;
+      border-top-color: #2481cc;
+      border-radius: 50%;
+      animation: spinSmooth 1s cubic-bezier(0.68, -0.55, 0.265, 1.55) infinite;
+    }
+    @keyframes spinSmooth {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* Прыгающие эмодзи овощей внутри круга */
+    .loader-emoji {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      margin: auto;
+      width: 30px;
+      height: 30px;
+      font-size: 28px;
+      text-align: center;
+      line-height: 30px;
+      animation: pulseEmoji 0.6s ease-in-out infinite alternate;
+    }
+    @keyframes pulseEmoji {
+      from { transform: scale(0.85); }
+      to { transform: scale(1.15); }
+    }
+
+    /* Плавное появление и мигание текста */
+    .loader-text {
+      font-size: 16px;
+      color: #3a3a3c;
+      letter-spacing: 0.5px;
+      animation: pulseText 1.5s ease-in-out infinite;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    @keyframes pulseText {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    /* ==========================================
+       СТИЛИ ОКНА ИСТОРИИ ПОКУПОК (ШТОРКА СНИЗУ)
+       ========================================== */
+      /* ==========================================
+       СТИЛИ ОКНА ИСТОРИИ ПОКУПОК (ВНУТРИ STYLE)
+       ========================================== */
+    .history-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0);
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      z-index: 9999;
+      display: none;
+      align-items: flex-end;
+      transition: background 0.3s ease, backdrop-filter 0.3s ease;
+    }
+    .history-modal.open {
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .history-content {
+      width: 100%;
+      max-height: 75vh;
+      background: #ffffff;
+      border-radius: 24px 24px 0 0;
+      box-sizing: border-box;
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.1);
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+    }
+    .history-modal.open .history-content { 
+      transform: translateY(0); 
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+      border-bottom: 1px solid #e5e5ea;
+      padding-bottom: 10px;
+    }
+    .history-title { font-size: 18px; font-weight: bold; color: #1c1c1e; }
+    .close-history-btn { background: #e5e5ea; border: none; border-radius: 50%; width: 30px; height: 30px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .history-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 30px; }
+    .history-item { background: #f7f7f9; border-radius: 14px; padding: 12px; border: 1px solid rgba(0,0,0,0.03); text-align: left; }
+    .history-item-top { display: flex; justify-content: space-between; font-weight: bold; font-size: 14px; margin-bottom: 6px; }
+    .history-item-id { color: #2481cc; }
+    .history-item-date { color: #8e8e93; font-weight: normal; font-size: 12px; }
+    .history-item-body { font-size: 13px; color: #3a3a3c; line-height: 1.4; white-space: pre-line; margin-bottom: 6px; }
+    .history-item-bottom { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 6px; border-top: 1px dashed #e5e5ea; }
+    .history-item-sum { font-weight: bold; color: #1c1c1e; font-size: 15px; }
+    .status-badge { padding: 4px 10px; border-radius: 8px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+.status-badge.status_new { background: #e1f5fe; color: #0288d1; }
+.status-badge.status_process { background: #fff3e0; color: #f57c00; }
+.status-badge.status_ready { background: #e8f5e9; color: #388e3c; }
+.status-badge.status_done { background: #efebe9; color: #5d4037; }
+    .history-empty { text-align: center; padding: 40px 10px; color: #8e8e93; font-size: 14px; line-height: 1.4; }
+
+
+        /* ==========================================
+       СТИЛИ СКРЫТОЙ АДМИН-ПАНЕЛИ
+       ========================================== */
+    .admin-toggle-btn {
+      display: none; /* Скрыта по умолчанию, включится только для админа */
+      background: #3a3a3c;
+      color: #ffffff;
+      border: none;
+      border-radius: 12px;
+      height: 42px;
+      padding: 0 14px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .admin-toggle-btn:active { transform: scale(0.95); opacity: 0.9; }
+
+    .admin-modal {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 99999;
+      display: none;
+      align-items: flex-end;
+    }
+    .admin-modal.open .admin-content { transform: translateY(0); }
+
+    .admin-content {
+      width: 100%;
+      max-height: 85vh;
+      background: #ffffff;
+      border-radius: 24px 24px 0 0;
+      box-sizing: border-box;
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.15);
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+    }
+    .admin-section {
+      background: #f7f7f9;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 15px;
+      border: 1px solid rgba(0,0,0,0.03);
+    }
+    .admin-section-title { font-weight: bold; font-size: 15px; margin-bottom: 10px; color: #1c1c1e; display: flex; align-items: center; gap: 6px; }
+    
+    .admin-btn { width: 100%; height: 40px; border: none; border-radius: 10px; font-weight: bold; font-size: 14px; cursor: pointer; transition: all 0.2s; margin-top: 5px; }
+    .admin-btn.primary { background: #2481cc; color: #fff; }
+    .admin-btn.danger { background: #ffebeb; color: #ff3b30; }
+
+    .admin-input-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .admin-input-group label { font-size: 12px; color: #8e8e93; font-weight: bold; }
+    .admin-select, .admin-input { width: 100%; height: 38px; border: 1px solid #e5e5ea; border-radius: 10px; padding: 0 10px; box-sizing: border-box; outline: none; font-size: 14px; background: #ffffff; }
+
+
+    
+  </style>
+</head>
+<body>
+
+    <!-- Новый анимированный экран загрузки -->
+  <div id="loader_screen" class="loader-screen">
+    <div class="modern-spinner">
+      <div class="spinner-ring"></div>
+      <div class="spinner-core"></div>
+      <div class="loader-emoji" id="loader_emoji">🍅</div>
+    </div>
+    <div class="loader-text">🌱 Загрузка свежих товаров...</div>
+  </div>
+
+  <!-- =========================================================================
+       ДОБАВЛЕНО: Скрытый каркас окна истории (без него кнопка не откроется!)
+       ========================================================================= -->
+  <div id="history_modal" class="history-modal" onclick="closeHistory(event)">
+    <div class="history-content" onclick="event.stopPropagation()">
+      <div class="history-header">
+        <div class="history-title">📜 История ваших заказов</div>
+        <button class="close-history-btn" onclick="closeHistory(null)">✕</button>
+      </div>
+      <div id="history_list_container" class="history-list">
+        <!-- Сюда JavaScript будет подставлять чеки из Google Таблицы -->
+      </div>
+    </div>
+  </div>
+  <!-- ========================================================================= -->
+
+  <div class="header"><span class="sprout-emoji">🌱</span> Свежие овощи и зелень:</div>
+
+<div class="top-panel">
+    <!-- Поиск и большая кнопка истории строго на одной линии -->
+        <div class="search-row">
+      <input type="text" id="search_input" class="search-input" placeholder="🔍 Поиск товара..." oninput="filterCatalog()" style="margin-bottom: 0;">
+      <button class="history-btn" onclick="openHistory()" title="История покупок">📜 История заказов</button>
+      <!-- НОВАЯ КНОПКА: Автоматически включится только для вас -->
+      <button id="admin_toggle_btn" class="admin-toggle-btn" onclick="openAdminPanel()">⚙️ Админка</button>
+    </div>
+
+    <!-- Внизу остаются только чистые категории овощей и зелени -->
+    <!-- В баре категорий теперь только чистые фильтры -->
+    <div class="categories-bar">
+      <button id="cat_all" class="cat-btn active" onclick="changeCategory('all')">Все (<span id="count_all">0</span>)</button>
+      <button id="cat_veggies" class="cat-btn" onclick="changeCategory('veggies')">🍅 Овощи (<span id="count_veggies">0</span>)</button>
+      <button id="cat_greens" class="cat-btn" onclick="changeCategory('greens')">🌿 Зелень (<span id="count_greens">0</span>)</button>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       ДОБАВЛЕНО: Скрытый каркас админ-панели магазина
+       ========================================================================= -->
+  <div id="admin_modal" class="admin-modal" onclick="closeAdminPanel(event)">
+    <div class="admin-content" onclick="event.stopPropagation()">
+      <div class="history-header">
+        <div class="history-title">⚙️ Панель управления рынком</div>
+        <button class="close-history-btn" onclick="closeAdminPanel(null)">✕</button>
+      </div>
+
+      <!-- Секция 1: Быстрое переключение статуса рынка (Открыт/Закрыт) -->
+      <div class="admin-section">
+        <div class="admin-section-title">⏱️ Статус приема заказов</div>
+        <div class="admin-input-group">
+          <select id="admin_shop_status" class="admin-select">
+            <option value="open">🟢 Рынок ОТКРЫТЬ</option>
+            <option value="closed">🔴 Рынок ЗАКРЫТЬ</option>
+          </select>
+        </div>
+        <button class="admin-btn primary" onclick="saveShopStatus()">Сохранить статус</button>
+      </div>
+
+      <!-- Секция 2: Редактирование товара на лету -->
+      <div class="admin-section">
+        <div class="admin-section-title">🥦 Быстрое изменение товара</div>
+        <div class="admin-input-group">
+          <label>Выберите товар из базы данных:</label>
+          <select id="admin_product_select" class="admin-select" onchange="loadAdminProductDetails()"></select>
+        </div>
+        <div class="admin-input-group">
+          <label>Актуальная цена (BYN):</label>
+          <input type="number" id="admin_product_price" class="admin-input" step="0.01">
+        </div>
+        <div class="admin-input-group">
+          <label>Остаток на складе (кг/пуч/шт):</label>
+          <input type="number" id="admin_product_count" class="admin-input" step="0.1">
+        </div>
+        <button class="admin-btn primary" onclick="saveProductDetails()">Обновить товар в таблице</button>
+      </div>
+    </div>
+  </div>
+  <!-- ========================================================================= -->
+
+  <div id="catalog">
+    <div id="empty_state" class="empty-state">
+      <span id="empty_icon" class="empty-icon">🚛</span>
+      <div id="empty_title" class="empty-title">Всё разобрали!</div>
+      <div id="empty_desc" class="empty-desc">Свежий завоз овощей и зелени уже готовится. Загляните к нам чуть позже!</div>
+    </div>
+  </div>
+
+  <div class="footer-form" id="footer_form"></div>
+
+  <script>
+
+    // =========================================================================
+    // ВСТАВЬТЕ СЮДА ВАШ URL ПОСЛЕ РАЗВЕРТЫВАНИЯ ИЗ GOOGLE APPS SCRIPT
+    // =========================================================================
+    const GOOGLE_API_URL = "https://script.google.com/macros/s/AKfycbwvbk4gf9_3kHTRS6SAcUysbfIES9dRSOrn3irJDfy6vL4muRyyBankxb44gM1sO-A8/exec";
+
+   var shopData = null; 
+    var cart = {};
+    var minOrderSum = 0; 
+    var currentCategory = "all"; 
+    var totalItemsOnStart = 0; 
+    var isShopOpen = true; 
+    var activePromo = null;
+    
+    var isTelegramWebApp = false;
+    var tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg && tg.platform && tg.platform !== "unknown") { isTelegramWebApp = true; }
+
+    // Анимированный таймер смены эмодзи на экране загрузки витрины
+    const loadingEmojis = ["🍅", "🥒", "🥕", "🥬", "🧅", "🥦"];
+    let emojiIndex = 0;
+    const emojiInterval = setInterval(function() {
+      const emojiEl = document.getElementById("loader_emoji");
+      if (emojiEl) {
+        emojiIndex = (emojiIndex + 1) % loadingEmojis.length;
+        emojiEl.innerText = loadingEmojis[emojiIndex];
+      } else {
+        clearInterval(emojiInterval);
+      }
+    }, 600);
+
+    document.addEventListener("DOMContentLoaded", function() {
+      loadShopData();
+    });
+
+    // 1. ФУНКЦИЯ ЗАГРУЗКИ ТОВАРОВ ПО API
+    function loadShopData() {
+      fetch(GOOGLE_API_URL + "?action=get_catalog")
+        .then(response => response.json())
+        .then(data => {
+          shopData = data;
+          minOrderSum = shopData.minOrderSum;
+          totalItemsOnStart = shopData.items.length;
+          isShopOpen = shopData.isShopOpen;
+
+          // Прячем стильный экран лоадера после получения ответа от Google
+          document.getElementById('loader_screen').style.display = 'none';
+
+          if (isTelegramWebApp && isShopOpen) {
+            tg.expand();
+            tg.MainButton.onClick(submitOrder);
+          }
+
+          renderCatalog(); 
+          renderFooter(); 
+          checkEmptyState(); 
+          updateOrderButtons();
+          
+          // Восстанавливаем номер из кэша строго после отрисовки полей ввода
+          restoreSavedPhone(); 
+        })
+        .catch(error => {
+          console.error("Ошибка загрузки данных:", error);
+          document.getElementById('loader_screen').innerHTML = "<div style='color:#ff3b30; padding:20px; text-align:center;'>Ошибка загрузки товаров.<br>Пожалуйста, перезапустите Web App.</div>";
+        });
+    }
+
+    // 2. ОТРИСОВКА КАТАЛОГА ТОВАРОВ НА ПРИЛАВКЕ
+    function renderCatalog() {
+      if (!shopData) return;
+      var catalog = document.getElementById('catalog');
+      if (!catalog) return;
+      
+      catalog.innerHTML = '<div id="empty_state" class="empty-state">' +
+        '<span id="empty_icon" class="empty-icon">🚛</span>' +
+        '<div id="empty_title" class="empty-title">Всё разобрали!</div>' +
+        '<div id="empty_desc" class="empty-desc">Свежий завоз овощей и зелени уже готовится. Загляните к нам чуть позже!</div>' +
+        '</div>';
+
+      document.getElementById('count_all').innerText = shopData.counts.all;
+      document.getElementById('count_veggies').innerText = shopData.counts.veggies;
+      document.getElementById('count_greens').innerText = shopData.counts.greens;
+      
+      shopData.items.forEach(function(item, idx) {
+        var lowerName = item.name.toLowerCase();
+        var unitLabel = "кг"; 
+        var currentStep = item.step;
+        var maxCount = item.count; 
+
+        if (lowerName.indexOf("лук") !== -1) {
+          unitLabel = "г";
+          currentStep = 100; 
+          maxCount = Math.floor(item.count * 1000); 
+        } else if (item.category === "greens") {
+          unitLabel = "пуч"; 
+          if (lowerName.indexOf("огурец") !== -1 || lowerName.indexOf("огурцы") !== -1) { unitLabel = "кг"; }
+        } else {
+          if (lowerName.indexOf("морковь") !== -1 || lowerName.indexOf("редис") !== -1 || lowerName.indexOf("свекла") !== -1 || lowerName.indexOf("свёкла") !== -1) {
+            unitLabel = "пуч";
+          } else if (lowerName.indexOf("чеснок") !== -1) {
+            unitLabel = "шт";
+          }
+        }
+
+        var isAvailable = (maxCount > 0);
+        var cardClass = "product-card";
+        if (!isAvailable) cardClass += " out-of-stock";
+        if (!shopData.isShopOpen) cardClass += " shop-closed";
+
+        var ostText = isAvailable ? ((lowerName.indexOf("лук") !== -1) ? maxCount + " г" : item.count + " " + unitLabel) : "Нет";
+        var stockClass = isAvailable ? "product-stock" : "product-stock out";
+        var priceSubText = (lowerName.indexOf("лук") !== -1) ? " за 100 г" : " за " + unitLabel;
+        var disabledAttr = (!isAvailable || !shopData.isShopOpen) ? "disabled" : "";
+
+        var cardHtml = '<div class="' + cardClass + '" data-category="' + item.category + '" data-name="' + lowerName + '" id="card_' + idx + '">' +
+          '<div class="product-info">' +
+            '<div class="product-name">' + item.name + '</div>' +
+            '<div class="product-price">' + parseFloat(item.price).toFixed(2) + ' <span style="font-size:12px; font-weight:normal; color:#8e8e93;">BYN' + priceSubText + '</span>' +
+            '<div class="' + stockClass + '">Ост: ' + ostText + '</div></div>' +
+          '</div>' +
+          '<div class="counter">' +
+            '<button class="minus" ' + disabledAttr + ' onclick="changeQty(' + idx + ', \'' + item.name.replace(/'/g, "\\'") + '\', ' + maxCount + ', -' + currentStep + ', \'' + unitLabel + '\')">-</button>' +
+            '<div class="count-val" id="qty_' + idx + '">0</div>' + 
+            '<button ' + disabledAttr + ' onclick="changeQty(' + idx + ', \'' + item.name.replace(/'/g, "\\'") + '\', ' + maxCount + ', ' + currentStep + ', \'' + unitLabel + '\')">+</button>' + 
+          '</div></div>';
+
+        catalog.insertAdjacentHTML('beforeend', cardHtml);
+      });
+    }
+
+    // 3. ОТРИСОВКА НИЖНЕЙ ПАНЕЛИ ОФОРМЛЕНИЯ ЗАКАЗА
+    function renderFooter() {
+      if (!shopData) return;
+      var footer = document.getElementById('footer_form');
+      if (!footer) return;
+      
+      if (shopData.isShopOpen) {
+        footer.innerHTML = '  <div style="margin-bottom: 10px; display: flex; gap: 8px;">' +
+                           '    <input type="text" id="promo_input" placeholder="🏷️ Промокод (если есть)" style="flex-grow:1; height:38px; box-sizing:border-box; padding:0 12px; border:1px solid #e5e5ea; border-radius:10px; font-size:14px; background:#f2f2f7; color:#000000; outline:none; margin-bottom:0;">' +
+                           '    <button onclick="applyPromoCode()" style="background:#2481cc; color:#fff; border:none; border-radius:10px; padding:0 14px; font-size:13px; font-weight:bold; cursor:pointer;">Применить</button>' +
+                           '  </div>' +
+                           '  <div id="promo_status" style="font-size:12px; margin-top:-6px; margin-bottom:10px; padding-left:4px; display:none; font-weight:bold;"></div>' +
+                           '  <input type="tel" id="user_phone" placeholder="📱 Номер: +375 (29) 000-00-00" oninput="maskBelarusPhone(this)" required style="margin-bottom: 12px;">' +
+                           '  ' +
+                           '  <!-- Обертка ставит большую кнопку заказа и компактную метлу в один ряд -->' +
+                           '  <div id="buttons_row" style="display: none; gap: 8px; width: 100%; align-items: center;">' +
+                           '    <button id="web_btn" class="web-submit-btn" onclick="submitOrder()">🛒 ОФОРМИТЬ ЗАКАЗ</button>' +
+                           '    <button id="clear_btn" class="clear-btn" onclick="clearCart()" title="Очистить корзину" style="display: flex;">🧹</button>' +
+                           '  </div>';
+      } else {
+        var startHourText = shopData.startHour < 10 ? "0" + shopData.startHour : shopData.startHour;
+        footer.innerHTML = '  <div class="closed-alert">🔒 Прием заказов закрыт до ' + startHourText + ':00</div>';
+      }
+    }
+
+
+
+    // 4. АВТОМАТИЧЕСКАЯ МАСКА ДЛЯ БЕЛОРУССКОГО ТЕЛЕФОНА (+375)
+    function maskBelarusPhone(input) {
+      var cursor = input.selectionStart;
+      var value = input.value;
+      var oldLen = value.length;
+      if (value.length < 5) {
+        var clean = value.replace(/[^0-9+]/g, "");
+        if (clean === "+" || clean === "+3" || clean === "+37" || clean === "+375") { input.value = ""; }
+        return;
+      }
+      var numbers = value.replace(/\D/g, "");
+      if (numbers.indexOf("80") === 0) { numbers = "375" + numbers.substring(2); }
+      if (numbers.length === 0) { input.value = ""; return; }
+      if (numbers.substring(0, 3) === "375") { numbers = numbers.substring(3); }
+      var formatted = "+375 ";
+      if (numbers.length > 0) { formatted += "(" + numbers.substring(0, 2); }
+      if (numbers.length > 2) { formatted += ") " + numbers.substring(2, 5); }
+      if (numbers.length > 5) { formatted += "-" + numbers.substring(5, 7); }
+      if (numbers.length > 7) { formatted += "-" + numbers.substring(7, 9); }
+      input.value = formatted;
+      var newLen = formatted.length;
+      var delta = newLen - oldLen;
+      var newCursor = cursor + delta;
+      if (newCursor < 0) newCursor = 0;
+      if (newCursor > newLen) newCursor = newLen;
+      input.setSelectionRange(newCursor, newCursor);
+    }
+
+    // 5. ИЗМЕНЕНИЕ КОЛИЧЕСТВА ТОВАРОВ В КОРЗИНЕ
+    function changeQty(idx, name, max, change, unit) {
+      if (!isShopOpen) return;
+      if (!cart[name]) { cart[name] = 0; }
+      var next = parseFloat((cart[name] + change).toFixed(3)); 
+      if (next < 0) next = 0;
+      if (next > max) { 
+        alert("Извините, осталось только " + max + " " + unit + " товара!"); return; 
+      }
+      
+      var card = document.getElementById("card_" + idx);
+      if (card && change > 0) {
+        card.classList.add("pulse-active");
+        setTimeout(function() { card.classList.remove("pulse-active"); }, 200);
+        animateFlyToCart(card);
+      }
+      
+      cart[name] = next;
+      var displayVal = next === 0 ? "0" : (unit === "г" ? next : next.toFixed(2).replace('.00', '')) + " " + unit;
+      document.getElementById("qty_" + idx).innerText = displayVal;
+      
+      updateOrderButtons();
+    }
+
+    // 6. КРАСИВАЯ АНИМАЦИЯ ЛЕТЯЩИХ ЭМОДЗИ
+    function animateFlyToCart(cardElement) {
+      var nameText = cardElement.querySelector(".product-name") ? cardElement.querySelector(".product-name").innerText : "";
+      var emoji = "🌿";
+      var emojisMap = { "картоф": "🥔", "картош": "🥔", "огур": "🥒", "помид": "🍅", "томат": "🍅", "свекл": "🫜", "буряк": "🫜", "морк": "🥕", "кабач": "🍆", "чесн": "🧄", "лук": "🧅", "укр": "🌿", "петр": "🌿", "кинз": "🌿", "баз": "🌿", "сал": "🥬", "шпин": "🥬", "рукк": "🌿", "щав": "🥬", "капус": "🥬", "брок": "🥦", "ред": "🫜", "пер": "🫜" };
+      for (var key in emojisMap) { if (nameText.toLowerCase().indexOf(key) !== -1) { emoji = emojisMap[key]; break; } }
+
+      var flyer = document.createElement("div");
+      flyer.className = "flying-emoji";
+      flyer.innerText = emoji;
+      document.body.appendChild(flyer);
+
+      var rect = cardElement.getBoundingClientRect();
+      var startX = rect.left + rect.width / 2;
+      var startY = rect.top + rect.height / 2;
+      
+      flyer.style.left = startX + "px";
+      flyer.style.top = startY + "px";
+
+      var targetX = window.innerWidth / 2;
+      var targetY = window.innerHeight - 30;
+      
+      var webBtn = document.getElementById("web_btn");
+      if (webBtn && webBtn.style.display !== "none") {
+        var btnRect = webBtn.getBoundingClientRect();
+        targetX = btnRect.left + btnRect.width / 2;
+        targetY = btnRect.top + btnRect.height / 2;
+      }
+
+      var distX = targetX - startX;
+      var distY = targetY - startY;
+
+      requestAnimationFrame(function() {
+        flyer.style.transform = "translate(" + distX + "px, " + distY + "px) scale(0.5)";
+        flyer.style.opacity = "0";
+      });
+
+      setTimeout(function() { flyer.remove(); }, 600);
+    }
+
+    function clearCart() {
+      cart = {};
+      var vals = document.getElementsByClassName("count-val");
+      for (var i = 0; i < vals.length; i++) { vals[i].innerText = "0"; }
+      updateOrderButtons();
+    }
+
+    // 7. СИСТЕМНЫЕ ФУНКЦИИ ФИЛЬТРАЦИИ И КАТЕГОРИЙ
+    function changeCategory(catId) {
+      currentCategory = catId;
+      var buttons = document.getElementsByClassName("cat-btn");
+      for (var i=0; i<buttons.length; i++) { buttons[i].classList.remove("active"); }
+      document.getElementById("cat_" + catId).classList.add("active");
+      filterCatalog(); 
+    }
+
+    function filterCatalog() {
+      var searchText = document.getElementById("search_input").value.toLowerCase().trim();
+      var cards = document.getElementsByClassName("product-card");
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var cardName = card.getAttribute("data-name");
+        var cardCategory = card.getAttribute("data-category");
+        if (cardName && cardCategory) {
+          var matchSearch = cardName.indexOf(searchText) !== -1;
+          var matchCategory = (currentCategory === "all") || (cardCategory === currentCategory);
+          if (matchSearch && matchCategory) { card.style.display = "flex"; } else { card.style.display = "none"; }
+        }
+      }
+      checkEmptyState(); 
+    }
+
+    function checkEmptyState() {
+      var cards = document.getElementsByClassName("product-card");
+      var visibleCount = 0;
+      for (var i = 0; i < cards.length; i++) {
+        if (cards[i].style.display !== "none") visibleCount++;
+      }
+      var emptyBlock = document.getElementById("empty_state");
+      if (!emptyBlock) return;
+      if (visibleCount === 0) {
+        emptyBlock.style.display = "flex";
+        var searchVal = document.getElementById("search_input").value.trim();
+        if (totalItemsOnStart > 0 && searchVal !== "") {
+          document.getElementById("empty_icon").innerText = "🔍";
+          document.getElementById("empty_title").innerText = "Ничего не найдено";
+          document.getElementById("empty_desc").innerText = "Попробуйте изменить запрос или проверить раскладку клавиатуры.";
+        } else {
+          document.getElementById("empty_icon").innerText = "🚛";
+          document.getElementById("empty_title").innerText = "Всё разобрали!";
+          document.getElementById("empty_desc").innerText = "Свежий завоз овощей и зелени уже готовится. Загляните к нам чуть позже!";
+        }
+      } else {
+        emptyBlock.style.display = "none";
+      }
+    }
+
+    // 8. ОБНОВЛЕНИЕ КНОПОК И ИТОГОВОЙ СУММЫ ЗАКАЗА
+ function updateOrderButtons() {
+      if (!isShopOpen || !shopData) return;
+      var totalSum = 0;
+      var hasItems = false;
+      var itemsData = shopData.items;
+      
+      for (var name in cart) {
+        if (cart[name] > 0) {
+          hasItems = true;
+          var found = itemsData.find(function(item) { return item.name === name; });
+          if (found) {
+            if (name.toLowerCase().indexOf("лук") !== -1) {
+              totalSum += (cart[name] / 100) * parseFloat(found.price);
+            } else {
+              totalSum += cart[name] * parseFloat(found.price);
+            }
+          }
+        }
+      }
+
+      var webBtn = document.getElementById("web_btn");
+      var buttonsRow = document.getElementById("buttons_row");
+      
+      // Принудительно отключаем родные кнопки Telegram, чтобы они не ломали наш дизайн
+      if (isTelegramWebApp) {
+        tg.MainButton.hide();
+        tg.SecondaryButton.hide();
+      }
+      
+      if (hasItems) {
+        if (buttonsRow) buttonsRow.style.display = "flex"; // Показываем всю строку кнопок
+        var discount = getActiveDiscount(totalSum);
+        var finalSum = Math.max(0, totalSum - discount);
+        
+        if (totalSum < minOrderSum) {
+          var diff = (minOrderSum - totalSum).toFixed(2);
+          var alertText = "⚠️ Добавьте ещё на " + diff + " BYN";
+          if (webBtn) {
+            webBtn.style.display = "block";
+            webBtn.disabled = true;
+            webBtn.innerText = alertText;
+            webBtn.style.background = "#aeaeae"; // Серая кнопка при нехватке суммы
+          }
+        } else {
+          var promoMarker = activePromo ? " 🔥 %" : "";
+          var finalBtnText = "🛒 ОФОРМИТЬ ЗАКАЗ — " + finalSum.toFixed(2) + " BYN" + promoMarker;
+          if (webBtn) {
+            webBtn.style.display = "block";
+            webBtn.disabled = false;
+            webBtn.innerText = finalBtnText;
+            webBtn.style.background = "#34c759"; // Сочная зеленая кнопка
+          }
+        }
+      } else {
+        if (buttonsRow) buttonsRow.style.display = "none"; // Прячем всю строку, если корзина пуста
+      }
+      
+      // Отступ снизу теперь всегда стабильный, товары больше не заедут под плашку
+      document.body.style.paddingBottom = "calc(190px + env(safe-area-inset-bottom))";
+    } // 👈 Закрывающая скобка самой функции updateOrderButtons
+
+
+    // 9. АВТОМАТИЧЕСКАЯ ПОДСТАНОВКА НОМЕРА ТЕЛЕФОНА ИЗ ЛОКАЛЬНОГО ИЛИ ОБЛАЧНОГО КЭША
+    function restoreSavedPhone() {
+      var phoneInput = document.getElementById("user_phone");
+      if (!phoneInput) return;
+
+      var savedPhone = localStorage.getItem("saved_customer_phone");
+      
+      if (!savedPhone && isTelegramWebApp && tg.CloudStorage) {
+        tg.CloudStorage.getItem("saved_customer_phone", function(error, value) {
+          if (!error && value && phoneInput) {
+            phoneInput.value = value;
+          }
+        });
+      }
+
+      if (savedPhone) {
+        phoneInput.value = savedPhone;
+      }
+    }
+  
+    // 10. КНОПКА ПРИМЕНЕНИЯ ПРОМОКОДА + ВЫВОД ВАЛИДНОСТИ И ОШИБОК НА ЭКРАН
+    function applyPromoCode() {
+      var input = document.getElementById("promo_input");
+      var statusDiv = document.getElementById("promo_status");
+      if (!input || !statusDiv) return;
+
+      var code = input.value.trim().toUpperCase();
+      statusDiv.style.display = "block";
+
+      if (code === "") {
+        statusDiv.style.color = "#ff3b30";
+        statusDiv.innerText = "⚠️ Введите текст промокода!";
+        activePromo = null;
+        updateOrderButtons();
+        return;
+      }
+
+      // Мгновенная проверка купона по прилетевшей базе использованных
+      var usedPromosBase = shopData.usedPromos || [];
+      if (usedPromosBase.indexOf(code) !== -1) {
+        statusDiv.style.color = "#ff3b30";
+        statusDiv.innerText = "❌ Внимание: Этот промокод уже был использован!";
+        activePromo = null;
+        updateOrderButtons();
+        return; 
+      }
+
+      var promoBase = shopData.promos || {};
+      if (promoBase[code]) {
+        var rawVal = promoBase[code].value;
+        var parsedVal = (promoBase[code].type === "percent" || promoBase[code].type === "fixed") ? parseFloat(rawVal) : rawVal;
+        
+        activePromo = { code: code, data: { type: promoBase[code].type, value: parsedVal } };
+        statusDiv.style.color = "#34c759";
+        statusDiv.innerText = promoBase[code].text || "Промокод успешно применен! 🎉";
+      } else {
+        statusDiv.style.color = "#ff3b30";
+        statusDiv.innerText = "❌ Промокод не найден или истёк";
+        activePromo = null;
+      }
+      updateOrderButtons();
+    }
+
+    function getActiveDiscount(baseSum) {
+      if (!activePromo) return 0;
+      if (activePromo.data.type === "percent") { return parseFloat((baseSum * (activePromo.data.value / 100)).toFixed(2)); }
+      if (activePromo.data.type === "fixed") { return activePromo.data.value; }
+      return 0;
+    }
+
+    // 11. ФУНКЦИЯ ОФОРМЛЕНИЯ ЗАКАЗА (ОТПРАВЛЯЕТ ДАННЫЕ В API DO-POST)
+    function submitOrder() {
+      if (!isShopOpen) { alert("Магазин сейчас закрыт!"); return; }
+      var hasItems = false; var totalSum = 0;
+      var itemsData = shopData.items;
+      
+      for (var key in cart) { 
+        if (cart[key] > 0) { 
+          hasItems = true; 
+          var found = itemsData.find(function(i){ return i.name === key; });
+          if (found) {
+            if (key.toLowerCase().indexOf("лук") !== -1) { totalSum += (cart[key] / 100) * parseFloat(found.price); }
+            else { totalSum += cart[key] * parseFloat(found.price); }
+          }
+        } 
+      }
+
+      if (!hasItems) { alert("Корзина пуста!"); return; }
+      if (totalSum < minOrderSum) { alert("Минимальная сумма заказа — " + minOrderSum + " BYN"); return; }
+      
+      var phoneInput = document.getElementById("user_phone");
+      var phone = phoneInput ? phoneInput.value.trim() : "";
+      if (!phone) { alert("Пожалуйста, введите телефон!"); return; }
+
+      var cleanPhone = phone.replace(/\D/g, "");
+      var phonePattern = /^(375|80)(25|29|33|44|17)\d{7}$/;
+      if (!phonePattern.test(cleanPhone)) {
+        alert("Неверный формат телефона!\nНомер должен содержать код страны и 9 цифр.");
+        return;
+      }
+      
+      localStorage.setItem("saved_customer_phone", phone);
+      if (isTelegramWebApp && tg.CloudStorage) {
+        tg.CloudStorage.setItem("saved_customer_phone", phone, function(err, success){});
+      }
+      
+      // =========================================================================
+      // ВБИВАЕМ БЛОКИРОВКУ КНОПКИ: Включаем спиннер и запрещаем повторные нажатия
+      // =========================================================================
+      var webBtn = document.getElementById("web_btn");
+      if (webBtn) {
+        webBtn.classList.add("loading"); // Добавляем класс анимации спиннера
+        webBtn.disabled = true;          // Блокируем кнопку от повторных тапов
+      }
+      // =========================================================================
+      
+      var userRaw = null;
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe) {
+          userRaw = window.Telegram.WebApp.initDataUnsafe.user || null;
+        }
+      } catch(e) {}
+
+      var discount = getActiveDiscount(totalSum);
+      var finalSum = Math.max(0, totalSum - discount);
+
+      // Фоновый POST запрос к API Google Sheets
+      fetch(GOOGLE_API_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          action: "create_order",
+          cart: cart,
+          phone: cleanPhone,
+          totalSum: finalSum.toFixed(2),
+          promo: activePromo ? activePromo.code : "",
+          user: userRaw
+        })
+      })
+      .then(response => response.json())
+      .then(result => {
+        // =========================================================================
+        // ВЫКЛЮЧАЕМ БЛОКИРОВКУ: Возвращаем кнопку в исходное состояние при ответе
+        // =========================================================================
+        if (webBtn) {
+          webBtn.classList.remove("loading");
+          webBtn.disabled = false;
+        }
+        // =========================================================================
+
+        if (result.status === "success") {
+          var alertMessage = "🎉 Заказ #" + result.newCheckNumber + " успешно принят!\nЧек отправлен вам в личные сообщения.";
+          if (result.isPromoAlreadyUsed) {
+            alertMessage += "\n\n⚠️ Внимание: Этот промокод уже был использован вами ранее! Заказ оформлен по стандартной цене.";
+          }
+          alert(alertMessage);
+          clearCart();
+          if (isTelegramWebApp) { tg.close(); }
+        } else {
+          alert("Ошибка сохранения заказа: " + result.message);
+        }
+      })
+      .catch(error => {
+        // Выключаем спиннер, если произошел сетевой сбой, чтобы клиент мог нажать еще раз
+        if (webBtn) {
+          webBtn.classList.remove("loading");
+          webBtn.disabled = false;
+        }
+        console.error("Ошибка:", error);
+        alert("Произошла сетевая ошибка при отправке заказа.");
+      });
+    }
+
+
+    // 12. ДИНАМИЧЕСКИЙ ВЫЗОВ И ВЫДВИЖЕНИЕ ОКНА ИСТОРИИ ПОКУПОК
+    function openHistory() {
+      var modal = document.getElementById("history_modal");
+      var container = document.getElementById("history_list_container");
+      if (!modal || !container) return;
+
+      modal.style.display = "flex";
+      setTimeout(function() { modal.classList.add("open"); }, 10);
+
+      var tgId = "";
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+          tgId = window.Telegram.WebApp.initDataUnsafe.user.id ? window.Telegram.WebApp.initDataUnsafe.user.id.toString() : "";
+        }
+      } catch(e) {}
+
+      if (tgId === "") {
+        container.innerHTML = '<div class="history-empty">⚠️ Пожалуйста, откройте витрину внутри Telegram-бота, чтобы увидеть историю своих заказов.</div>';
+        return;
+      }
+
+      container.innerHTML = '<div class="history-empty">🔄 Загрузка вашей истории заказов...</div>';
+
+      fetch(GOOGLE_API_URL + "?action=get_history&tg_id=" + encodeURIComponent(tgId))
+        .then(response => response.json())
+        .then(data => {
+          container.innerHTML = '';
+          if (!data || data.length === 0) {
+            container.innerHTML = '<div class="history-empty">🤷‍♂️ У вас пока нет оформленных заказов.<br>Самое время сделать первый!</div>';
+            return;
+          }
+
+          data.forEach(function(order) {
+            // Переводим русские статусы в надежные латинские CSS-классы
+var statusClass = "status_new";
+var currentStatusClean = order.status.toString().trim();
+
+if (currentStatusClean.indexOf("Собирается") !== -1) {
+  statusClass = "status_process";
+} else if (currentStatusClean.indexOf("Ждет выдачи") !== -1 || currentStatusClean.indexOf("выдачи") !== -1) {
+  statusClass = "status_ready";
+} else if (currentStatusClean.indexOf("Выполнен") !== -1) {
+  statusClass = "status_done";
+}
+
+            var orderDate = order.date;
+            if (orderDate.indexOf("T") !== -1) {
+              var d = new Date(orderDate);
+              orderDate = ("0" + d.getDate()).slice(-2) + "." + ("0" + (d.getMonth() + 1)).slice(-2) + "." + d.getFullYear() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+            }
+
+            var itemHtml = '<div class="history-item">' +
+              '<div class="history-item-top">' +
+                '<span class="history-item-id">Заказ ' + order.id + '</span>' +
+                '<span class="history-item-date">' + orderDate + '</span>' +
+              '</div>' +
+              '<div class="history-item-body">' + order.items + '</div>' +
+              '<div class="history-item-bottom">' +
+                '<span class="status-badge ' + statusClass + '">' + order.status + '</span>' +
+                '<span class="history-item-sum">' + parseFloat(order.sum).toFixed(2) + ' BYN</span>' +
+              '</div>' +
+            '</div>';
+
+            container.insertAdjacentHTML('beforeend', itemHtml);
+          });
+        })
+        .catch(error => {
+          console.error("Ошибка загрузки истории:", error);
+          container.innerHTML = '<div class="history-empty" style="color:#ff3b30;">❌ Не удалось загрузить историю. Произошла сетевая ошибка.</div>';
+        });
+    }
+
+    function closeHistory(event) {
+      var modal = document.getElementById("history_modal");
+      if (!modal) return;
+      modal.classList.remove("open");
+      setTimeout(function() { modal.style.display = "none"; }, 300);
+    }
+
+
+        // =========================================================================
+    // ЛОГИКА СКРЫТОЙ АДМИН-ПАНЕЛИ (ПРАВА, ОТКРЫТИЕ И ЗАПОЛНЕНИЕ СЕЛЕКТА)
+    // =========================================================================
+    
+    // ВАШ ЛИЧНЫЙ ID ДЛЯ ПРОВЕРКИ ДОСТУПА К НАСТРОЙКАМ
+    const ADMIN_TELEGRAM_ID = "8332653180"; 
+
+    // Модифицируем запуск подстановки телефона, чтобы параллельно проверять права админа
+    var originalRestoreSavedPhone = restoreSavedPhone;
+    restoreSavedPhone = function() {
+      if (typeof originalRestoreSavedPhone === "function") originalRestoreSavedPhone();
+      checkAdminRights(); // Запускаем скрытый сканер прав админа
+    };
+
+    // Функция проверки прав: сверяет текущего пользователя с ADMIN_TELEGRAM_ID
+    function checkAdminRights() {
+      var currentTgId = "";
+      try {
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) {
+          currentTgId = window.Telegram.WebApp.initDataUnsafe.user.id ? window.Telegram.WebApp.initDataUnsafe.user.id.toString() : "";
+        }
+      } catch(e) { console.error("Ошибка считывания SDK:", e); }
+
+      // Если вы зашли со своего аккаунта Telegram — включаем кнопку!
+      var adminBtn = document.getElementById("admin_toggle_btn");
+      if (adminBtn && currentTgId.toString().trim() === ADMIN_TELEGRAM_ID) {
+        adminBtn.style.display = "flex"; // Кнопка становится видимой
+      }
+    }
+
+    // Открытие админ-панели и генерация списка товаров
+    function openAdminPanel() {
+      var modal = document.getElementById("admin_modal");
+      var select = document.getElementById("admin_product_select");
+      if (!modal || !shopData || !select) return;
+
+      // Плавно поднимаем админ-шторку
+      modal.style.display = "flex";
+      setTimeout(function() { modal.classList.add("open"); }, 10);
+
+      // Выставляем текущий статус рынка в селекте (open/closed)
+      var statusSelect = document.getElementById("admin_shop_status");
+      if (statusSelect) {
+        statusSelect.value = shopData.isShopOpen ? "open" : "closed";
+      }
+
+      // Генерируем выпадающий список товаров
+      select.innerHTML = '<option value="">-- Выберите овощ или зелень --</option>';
+      shopData.items.forEach(function(item, idx) {
+        var optionHtml = '<option value="' + idx + '">' + item.name + '</option>';
+        select.insertAdjacentHTML('beforeend', optionHtml);
+      });
+
+      // Сбрасываем инпуты цены и остатка
+      document.getElementById("admin_product_price").value = "";
+      document.getElementById("admin_product_count").value = "";
+    }
+
+    // Подтягиваем текущую цену и остаток товара из базы данных при выборе в списке
+    function loadAdminProductDetails() {
+      var select = document.getElementById("admin_product_select");
+      if (!select || select.value === "" || !shopData) return;
+
+      var productIndex = parseInt(select.value, 10);
+      var product = shopData.items[productIndex];
+
+      if (product) {
+        // Заполняем поля актуальными цифрами из таблицы Google Sheets
+        document.getElementById("admin_product_price").value = parseFloat(product.price).toFixed(2);
+        document.getElementById("admin_product_count").value = parseFloat(product.count);
+      }
+    }
+
+    // Закрытие админ-панели
+    function closeAdminPanel(event) {
+      var modal = document.getElementById("admin_modal");
+      if (!modal) return;
+      modal.classList.remove("open");
+      setTimeout(function() { modal.style.display = "none"; }, 300);
+    }
+
+        // Сохранение общего статуса работы рынка (Открыт/Закрыт)
+    function saveShopStatus() {
+      var statusSelect = document.getElementById("admin_shop_status");
+      if (!statusSelect) return;
+
+      var newStatus = statusSelect.value; // "open" или "closed"
+      
+      if (isTelegramWebApp) tg.MainButton.showProgress();
+
+      fetch(GOOGLE_API_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          action: "admin_update_status",
+          shopStatus: newStatus
+        })
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (isTelegramWebApp) tg.MainButton.hideProgress();
+        if (result.status === "success") {
+          alert("Статус рынка успешно обновлен в таблице! 🎉");
+          // Перезагружаем данные магазина, чтобы витрина сразу перестроилась
+          loadShopData();
+          closeAdminPanel(null);
+        } else {
+          alert("Ошибка обновления статуса: " + result.message);
+        }
+      })
+      .catch(error => {
+        if (isTelegramWebApp) tg.MainButton.hideProgress();
+        alert("Сетевая ошибка при обновлении статуса рынка.");
+      });
+    }
+
+    // Отправка новой цены и остатка товара в Google Таблицу
+    function saveProductDetails() {
+      var select = document.getElementById("admin_product_select");
+      var priceInput = document.getElementById("admin_product_price");
+      var countInput = document.getElementById("admin_product_count");
+      
+      if (!select || select.value === "" || !priceInput || !countInput) {
+        alert("⚠️ Пожалуйста, выберите товар и заполните все поля!");
+        return;
+      }
+
+      var productIndex = parseInt(select.value, 10);
+      var productName = shopData.items[productIndex].name;
+      var newPrice = parseFloat(priceInput.value);
+      var newCount = parseFloat(countInput.value);
+
+      if (isNaN(newPrice) || newPrice < 0 || isNaN(newCount) || newCount < 0) {
+        alert("❌ Введены некорректные числовые значения!");
+        return;
+      }
+
+      if (isTelegramWebApp) tg.MainButton.showProgress();
+
+      fetch(GOOGLE_API_URL, {
+        method: "POST",
+        mode: "cors",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({
+          action: "admin_update_product",
+          productName: productName,
+          price: newPrice,
+          count: newCount
+        })
+      })
+      .then(response => response.json())
+      .then(result => {
+        if (isTelegramWebApp) tg.MainButton.hideProgress();
+        if (result.status === "success") {
+          alert("Товар «" + productName + "» успешно обновлен! 🥦");
+          loadShopData(); // Обновляем витрину на лету
+          closeAdminPanel(null);
+        } else {
+          alert("Ошибка обновления товара: " + result.message);
+        }
+      })
+      .catch(error => {
+        if (isTelegramWebApp) tg.MainButton.hideProgress();
+        alert("Сетевая ошибка при изменении параметров товара.");
+      });
+    }
+
+
+  </script>
+</body>
+</html>
